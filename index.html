@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brújula IA · Autodiagnóstico de competencias</title>
+<style>
+:root{--bg:#f5f7f6;--card:#fff;--ink:#14261f;--mut:#56665f;--line:#d5deda;--acc:#17694a;--soft:#e3f1ea;--warn:#a34a12;--warnsoft:#fbebdf}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--ink);color:#fff;padding:14px 20px}
+header div{max-width:820px;margin:auto;display:flex;justify-content:space-between;gap:12px;align-items:center}
+header b{font-size:18px}header a{color:#cfe5da;font-size:14px}
+main{max-width:820px;margin:auto;padding:24px 16px 80px}
+h1{font-size:30px;line-height:1.2;margin:8px 0 12px}h2{font-size:22px;margin:0 0 8px}h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px}.mut{color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin:0 0 16px}
+fieldset{border:0;padding:0;margin:0 0 18px;min-width:0}legend{font-weight:600;padding:0;margin-bottom:6px}
+.ops{display:flex;flex-wrap:wrap;gap:8px}
+.ops label{position:relative;cursor:pointer}
+.ops input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.ops span{display:block;border:1px solid #9fb0a8;border-radius:8px;padding:8px 12px;background:#fff;font-size:15px}
+.ops input:checked+span{background:var(--acc);border-color:var(--acc);color:#fff}
+.ops input:focus-visible+span{outline:3px solid #f0a93b;outline-offset:2px}
+.esc{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.esc span{text-align:center;padding:8px 2px;font-size:13px;height:100%;line-height:1.25}
+button,.btn{font:inherit;font-weight:600;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:8px;padding:11px 18px;cursor:pointer;text-decoration:none;display:inline-block}
+button.sec,.btn.sec{background:#fff;color:var(--acc)}
+.nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.prog{height:6px;background:var(--line);border-radius:3px;margin:0 0 20px;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc)}
+.err{background:var(--warnsoft);color:var(--warn);border-radius:8px;padding:10px 14px;margin:0 0 12px}
+.falta{border-left:4px solid var(--warn);padding-left:12px}
+.fila{display:grid;grid-template-columns:minmax(0,220px) 1fr 74px;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.barra{position:relative;height:14px;background:#e6ece9;border-radius:4px}.barra i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.barra u{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink)}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;background:var(--soft);color:var(--acc)}
+.tag.g{background:var(--warnsoft);color:var(--warn)}
+textarea{width:100%;font:inherit;border:1px solid #9fb0a8;border-radius:8px;padding:10px;min-height:90px}
+textarea.cod{font:12px/1.4 ui-monospace,monospace;word-break:break-all}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.kp div{border:1px solid var(--line);border-radius:8px;padding:12px}.kp b{display:block;font-size:26px}
+.hero{background:var(--ink);color:#fff;border:0}.hero h2{font-size:28px;line-height:1.2}.hero .fz{margin:0;padding-top:12px;border-top:1px solid #3d5148}
+.sob{font-size:14px;font-weight:600;color:var(--acc);margin:0 0 4px}.hero .sob{color:#a9d8c1}
+.sec2{margin:28px 0 8px}.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:8px}.dos .card{margin:0}.al{background:var(--warnsoft);border-color:#ecc9ae}.al p:last-child{margin:0}
+.chk{list-style:none;padding:0;margin:0 0 14px}.chk li{border-top:1px solid var(--line)}.chk label{display:flex;gap:12px;padding:10px 0;cursor:pointer}.chk input{width:20px;height:20px;flex:none;margin:3px 0 0;accent-color:var(--acc)}.chk em{font-style:normal;color:var(--mut);font-size:14px;white-space:nowrap}.chk input:checked+span{color:var(--mut);text-decoration:line-through}
+summary{cursor:pointer;padding:4px 0}.plan summary{font-weight:600;color:var(--acc)}.pr{background:var(--soft);border-radius:8px;padding:12px;margin:8px 0}.rc{margin:12px 0 0;font-size:15px}.rc a{color:var(--acc)}
+.pts{display:inline-flex;gap:4px;vertical-align:middle}.pts i{width:26px;height:12px;border-radius:3px;background:#e6ece9}.pts i.on{background:var(--acc)}.pts i.me{background:#fff;border:2px dashed var(--warn)}
+.fila.f2{grid-template-columns:minmax(0,1fr) auto 170px}.fal{color:var(--warn);font-weight:600}.cum{color:var(--acc);font-weight:600}.ley{font-size:14px;margin:12px 0 0}
+@media(max-width:560px){.fila.f2{grid-template-columns:auto 1fr}.f2>span:first-child{grid-column:1/-1}.fila{grid-template-columns:1fr 60px}.fila .barra{grid-column:1/-1;grid-row:2}.esc span{font-size:12px}h1{font-size:25px}}
+.map{list-style:none;padding:0;margin:0 0 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.map>li{border-top:4px solid var(--acc);background:var(--card);padding:12px}.map>li>b{display:block}.map ul,.apr ul{padding-left:18px;margin:8px 0 0}.apr{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;background:var(--soft);border-radius:8px;padding:14px;margin:0 0 16px}.apr a{color:var(--acc)}.apr li{margin-bottom:6px}.et>.card{margin:14px 0 0;border-width:1px 0 0;border-radius:0;padding:14px 0 0}
+@media print{header,.nav,.noprint{display:none!important}body{background:#fff}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div><b>Brújula IA</b><a href="#panel" id="lnk">Panel del investigador</a></div></header>
+<main id="app"></main>
+<script>
+"use strict";
+// ───── Contenido ─────
+const PERFIL=[
+ ["cargo","¿Cuál describe mejor tu trabajo?",["Desarrollo","Calidad o pruebas","Infraestructura o DevOps","Datos o IA","Análisis, arquitectura o liderazgo técnico","Soporte de TI","Ventas o comercial","Operaciones o logística","Administración u otra área"]],
+ ["exp","Años de experiencia en el área",["Menos de 2","2 a 5","6 a 10","Más de 10"]],
+ ["emp","Tipo de organización",["Empresa de software","Empresa de otro sector","Consultora","Entidad pública","Independiente"]],
+ ["form","Nivel de formación",["Estudiante","Técnico o tecnólogo","Profesional","Posgrado","Sin título: aprendí por mi cuenta"]],
+ ["frec","¿Con qué frecuencia usas IA generativa en tu trabajo?",["Nunca","Pocas veces al mes","Varias veces por semana","Todos los días"]],
+ ["conf","¿Cuánto confías en lo que genera la IA?",["Nada","Poco","Medianamente","Mucho","Totalmente"]]
+];
+const TAREAS=["Escribir código","Depurar","Hacer pruebas","Documentar","Diseñar o planear","Aprender algo nuevo","Analizar datos","Redactar textos o correos","Investigar clientes o mercado","Automatizar tareas","Ninguna"],NADA=TAREAS.length-1;
+// meta: nivel de referencia. Valor inicial definido por el autor a partir de la literatura; se ajusta con los resultados de la encuesta.
+const COMP=[
+ ["Escribir código","Técnica",3,"Implementar una solución funcional por cuenta propia.",{logro:"Explicas cada línea de lo que entregas, la haya escrito quien la haya escrito.",reto:"Hazlo sin IA y luego compara",pasos:[["Elige {ctx} que te tome menos de una hora y resuélvelo sin asistente.",50],["Pídele a la IA la misma solución y marca tres diferencias con la tuya.",25],["Quédate con la mejor versión y anota por qué.",15]],entrega:"Las dos versiones y tres notas de comparación.",prompt:"Trabajo como {rol}. Esta es mi solución a un problema: [pega tu solución]. No la reescribas todavía. Dime tres decisiones que tomarías distinto, por qué, y qué costo tiene cada una.",rec:[["freeCodeCamp: programación desde cero", "https://www.freecodecamp.org/espanol/learn", "español", "Curso", 0], ["CS50x, de Harvard", "https://cs50.harvard.edu/x/", "inglés", "Curso", 1], ["Exercism: ejercicios por lenguaje", "https://exercism.org/", "inglés", "Herramienta", 2]]}],
+ ["Depurar","Técnica",4,"Encontrar la causa de un error, no solo taparlo.",{logro:"Explicas la causa de un error y demuestras que la corregiste, no solo que dejó de aparecer.",reto:"Resuelve un error con método",pasos:[["Toma un error real reciente. Escribe dos hipótesis de su causa antes de abrir la IA.",20],["Comprueba cada una con registros o puntos de interrupción.",45],["Corrige la causa y crea una prueba que falle si el error vuelve.",40]],entrega:"Una nota de media página: síntoma, causa, corrección y prueba.",prompt:"Trabajo como {rol} y estoy investigando un error. Síntoma: [describe]. Mis hipótesis: [1] y [2]. No me des la solución. Dime qué evidencia confirmaría o descartaría cada hipótesis y qué causa podría estar pasando por alto.",rec:[["MDN: qué ha salido mal en tu código", "https://developer.mozilla.org/es/docs/Learn_web_development/Core/Scripting/What_went_wrong", "español", "Guía", 0], ["Depurar con Visual Studio Code", "https://code.visualstudio.com/docs/debugtest/debugging", "inglés", "Guía", 1], ["Chrome DevTools: depurar JavaScript", "https://developer.chrome.com/docs/devtools/javascript?hl=es-419", "español", "Herramienta", 2]]}],
+ ["Probar","Técnica",4,"Diseñar pruebas que revelen fallas.",{logro:"Tus pruebas encuentran fallas antes que tus usuarios.",reto:"Rompe algo tuyo a propósito",pasos:[["Elige {ctx} y escribe cinco casos que podrían fallar: vacío, límite, duplicado, sin permiso y dato inválido.",25],["Automatiza los tres más riesgosos.",60],["Introduce un error a propósito y verifica que una prueba lo detecte.",20]],entrega:"Tres pruebas automáticas y una falla detectada.",prompt:"Trabajo como {rol}. Voy a probar lo siguiente: [describe qué hace]. Ya pensé en estos casos: [lista]. Dime cinco casos que me faltan, ordenados por el daño que causarían si fallan. No escribas el código de las pruebas.",rec:[["freeCodeCamp: control de calidad", "https://www.freecodecamp.org/espanol/learn/quality-assurance/", "español", "Curso", 0], ["Learn Testing, de web.dev", "https://web.dev/learn/testing", "inglés", "Curso", 1], ["Playwright: pruebas automáticas", "https://playwright.dev/docs/intro", "inglés", "Herramienta", 2]]}],
+ ["Diseñar arquitectura","Técnica",4,"Elegir componentes y justificar decisiones de diseño.",{logro:"Defiendes una decisión técnica con alternativas, costos y consecuencias.",reto:"Documenta una decisión real",pasos:[["Escoge una decisión técnica abierta en tu trabajo o en un proyecto propio.",10],["Escribe un registro de una página: contexto, dos alternativas, decisión y consecuencias.",50],["Preséntalo a un colega y ajusta con sus objeciones.",40]],entrega:"Un registro de decisión de arquitectura (ADR) revisado por otra persona.",prompt:"Actúa como arquitecto que no está de acuerdo conmigo. Trabajo como {rol}. Mi decisión es: [decisión], en este contexto: [contexto]. Dame las tres objeciones más fuertes y una condición en la que mi decisión sería un error.",rec:[["Centro de arquitectura de Azure", "https://learn.microsoft.com/es-es/azure/architecture/", "español", "Guía", 0], ["System Design Primer", "https://github.com/donnemartin/system-design-primer", "inglés", "Guía", 1], ["draw.io: diagramas", "https://app.diagrams.net/", "español", "Herramienta", 2], ["Plantillas de registros de decisión (ADR)", "https://adr.github.io/", "inglés", "Herramienta", 2]]}],
+ ["Asegurar el software","Técnica",4,"Reconocer y prevenir vulnerabilidades.",{logro:"Detectas los riesgos comunes al revisar código, propio o generado por IA.",reto:"Audita algo que ya entregaste",pasos:[["Lee el resumen del OWASP Top 10 y elige los tres riesgos que más apliquen a tu trabajo.",30],["Revisa {ctx} buscando esos tres: entradas sin validar, permisos y secretos expuestos.",50],["Corrige o reporta el hallazgo más grave.",40]],entrega:"Una lista de hallazgos con su gravedad y uno resuelto.",prompt:"Trabajo como {rol}. Revisa este fragmento solo desde seguridad: [pega un fragmento sin datos reales ni claves]. Para cada riesgo dime cómo se explotaría, qué tan grave es y cómo comprobarlo por mi cuenta.",rec:[["OWASP Top 10", "https://owasp.org/projects/top-ten", "inglés", "Guía", 0], ["Web Security Academy, de PortSwigger", "https://portswigger.net/web-security", "inglés", "Curso", 1], ["ZAP: escáner de seguridad", "https://www.zaproxy.org/", "inglés", "Herramienta", 2]]}],
+ ["Formular instrucciones a la IA","Interacción con IA",4,"Dar contexto, restricciones y ejemplos claros.",{logro:"Obtienes una respuesta utilizable en el primero o segundo intento.",reto:"Convierte tu mejor instrucción en plantilla",pasos:[["Toma una tarea que repites cada semana y escribe la instrucción como lo haces hoy.",10],["Reescríbela en cuatro partes: contexto, tarea, restricciones y formato. Agrega un ejemplo.",30],["Prueba ambas con tres casos y cuenta cuántas respuestas sirven sin corregir.",45]],entrega:"Una plantilla reutilizable con su medición antes y después.",prompt:"Trabajo como {rol}. Esta es una instrucción que uso seguido: [pega tu instrucción]. Antes de mejorarla, hazme las preguntas que necesites sobre contexto, restricciones y formato. Luego propón una versión y explica cada cambio.",rec:[["Learn Prompting: introducción", "https://learnprompting.org/es/docs/introduction", "español", "Curso", 0], ["Técnicas de prompting", "https://www.promptingguide.ai/es/techniques", "español", "Guía", 1], ["OpenAI Academy", "https://academy.openai.com/", "inglés", "Curso", 1]]}],
+ ["Revisar y validar lo que genera la IA","Interacción con IA",4,"Comprobar que la respuesta es correcta antes de usarla.",{logro:"Nada generado por IA sale de tus manos sin una comprobación que puedas mostrar.",reto:"Crea tu control de calidad para la IA",pasos:[["Reúne cinco respuestas de IA que hayas usado esta semana.",15],["Verifica cada una: ¿funciona?, ¿es segura?, ¿la entiendo?, ¿tiene fuente oficial?",50],["Con los errores que encontraste, arma tu lista de verificación de cinco puntos.",25]],entrega:"Tu lista de verificación y la tasa de error de tus cinco respuestas.",prompt:"Revisa tu respuesta anterior como si la hubiera escrito otra persona. Trabajo como {rol} y voy a usarla en mi trabajo. Señala qué afirmaciones no puedes garantizar, qué supuestos hiciste y cómo puedo verificar cada uno sin preguntarte a ti.",rec:[["AI Fluency, de Anthropic", "https://anthropic.skilljar.com/ai-fluency-framework-foundations", "inglés", "Curso", 0], ["Riesgos y malos usos de los modelos", "https://www.promptingguide.ai/es/risks", "español", "Guía", 1], ["Google Fact Check: buscador de verificaciones", "https://toolbox.google.com/factcheck/explorer/search/list:recent;hl=es", "español", "Herramienta", 2]]}],
+ ["Integrar la IA en el flujo de trabajo","Interacción con IA",3,"Saber en qué tareas ayuda y en cuáles estorba.",{logro:"Sabes en qué tareas la IA te ahorra tiempo y en cuáles te lo quita, con datos tuyos.",reto:"Mide una semana de trabajo",pasos:[["Anota durante cinco días cada tarea con IA: minutos usados, minutos corrigiendo y si valió la pena.",40],["Elige una tarea para delegar siempre y otra para no delegar nunca.",15],["Comparte tu regla con una persona del equipo.",15]],entrega:"Una tabla de cinco días y dos reglas de uso.",prompt:"Trabajo como {rol}. Estas son mis tareas de la semana con los minutos que me toman: [lista]. Clasifícalas en: delegar a la IA, hacer con ayuda y no delegar. Justifica cada una por riesgo de error y facilidad de verificación.",rec:[["Elements of AI, de la Universidad de Helsinki", "https://www.elementsofai.com/es", "español", "Curso", 0], ["Introducción a la IA generativa y los agentes, de Microsoft", "https://learn.microsoft.com/es-es/training/modules/fundamentals-generative-ai/", "español", "Curso", 1], ["Gemini Notebook: trabaja con tus documentos", "https://notebook.google/", "español", "Herramienta", 2]]}],
+ ["Proteger datos al usar IA","Interacción con IA",4,"No exponer información personal o confidencial.",{logro:"Usas IA con casos reales sin exponer datos de nadie.",reto:"Cierra tus fugas de datos",pasos:[["Revisa tus últimas diez conversaciones con IA y busca nombres, documentos, claves o datos de clientes.",25],["Borra las que tengan datos sensibles y revisa la configuración de privacidad de tu asistente.",20],["Crea una plantilla con datos ficticios para tus consultas frecuentes.",30]],entrega:"Una plantilla anonimizada y una lista de lo que nunca vas a pegar.",prompt:"Trabajo como {rol} en Colombia. Necesito pedir ayuda a una IA con este tipo de información: [describe el tipo, sin pegar datos]. Dime qué campos debo ocultar, con qué reemplazarlos y qué pierdo en la respuesta al hacerlo.",rec:[["Ley 1581 de 2012, texto oficial", "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981", "español", "Guía", 0], ["OWASP: riesgos en aplicaciones con LLM", "https://genai.owasp.org/llm-top-10/", "inglés", "Guía", 1], ["Ollama: modelos de IA en tu propio equipo", "https://ollama.com/", "inglés", "Herramienta", 2]]}],
+ ["Pensamiento crítico","Transversal",4,"Cuestionar supuestos y evaluar evidencia.",{logro:"Cambias de opinión cuando la evidencia lo pide y puedes explicar por qué.",reto:"Pon a prueba una idea tuya",pasos:[["Escribe una propuesta que defiendas en tu trabajo y los tres supuestos que la sostienen.",20],["Busca evidencia en contra de cada supuesto en fuentes distintas a la IA.",45],["Reescribe la propuesta: qué se mantiene, qué cambia y qué no sabes.",25]],entrega:"Tu propuesta, antes y después de la prueba.",prompt:"Trabajo como {rol}. Mi propuesta es: [propuesta]. Se apoya en estos supuestos: [lista]. No me des la razón. Dime cuál supuesto es el más débil, qué dato lo derrumbaría y dónde podría buscarlo.",rec:[["Falacias lógicas, explicadas", "https://yourlogicalfallacyis.com/es", "español", "Guía", 0], ["Calling Bullshit: razonar con datos", "https://callingbullshit.org/", "inglés", "Curso", 1], ["Google Académico", "https://scholar.google.com/", "español", "Herramienta", 2]]}],
+ ["Comunicación","Transversal",4,"Explicar temas complejos a públicos distintos.",{logro:"Una persona de otra área puede repetir tu idea después de oírla una vez.",reto:"Explica un tema sin tecnicismos",pasos:[["Elige un tema complejo de tu trabajo y escríbelo en 100 palabras para alguien de otra área.",25],["Cuéntaselo a esa persona y pídele que te lo repita.",15],["Corrige lo que entendió distinto y envía la versión final.",20]],entrega:"Un mensaje de 100 palabras validado por alguien de otra área.",prompt:"Actúa como gerente de otra área. Te voy a explicar esto: [tu explicación]. Dime con tus palabras qué entendiste, qué decisión tomarías y qué término te confundió. No corrijas mi texto.",rec:[["Guía de lenguaje claro, de Digital.gov", "https://digital.gov/guides/plain-language", "inglés", "Guía", 0], ["Redacción técnica, de Google", "https://developers.google.com/tech-writing", "inglés", "Curso", 1], ["LanguageTool: corrector de textos", "https://languagetool.org/es", "español", "Herramienta", 2]]}],
+ ["Aprendizaje autónomo","Transversal",4,"Actualizarse de forma constante y con método.",{logro:"Cada mes terminas algo pequeño que demuestra lo que aprendiste.",reto:"Aprende un tema y muéstralo",pasos:[["Elige un solo tema que tu cargo te vaya a pedir en seis meses y define qué vas a construir.",15],["Dedica dos bloques sin distracciones a construirlo.",80],["Publica o presenta el resultado con tres aprendizajes.",25]],entrega:"Un producto pequeño, publicado o presentado.",prompt:"Trabajo como {rol} y quiero aprender [tema] construyendo [producto pequeño]. Hazme cinco preguntas para medir lo que ya sé. Con mis respuestas, arma un plan de dos sesiones de 40 minutos en el que yo haga el trabajo y tú solo revises.",rec:[["Cursos del SENA (Betowa)", "https://betowa.sena.edu.co/", "español", "Curso", 0], ["roadmap.sh: rutas por rol", "https://roadmap.sh/", "inglés", "Guía", 1], ["Anki: tarjetas de repaso", "https://apps.ankiweb.net/", "inglés", "Herramienta", 2]]}],
+ ["Conocimiento del negocio","Transversal",3,"Entender el problema que resuelve tu trabajo.",{logro:"Relacionas lo que haces con un indicador que le importa a la organización.",reto:"Sigue el rastro de tu trabajo",pasos:[["Habla 20 minutos con una persona que use lo que haces y pregúntale dónde pierde tiempo.",20],["Relaciona su respuesta con un indicador: tiempo, costo, errores o ventas.",20],["Propón una mejora con su efecto esperado y cómo medirlo.",35]],entrega:"Una propuesta de media página con un indicador.",prompt:"Trabajo como {rol} en una organización de tipo {emp}. Voy a entrevistar a un usuario de [producto o proceso]. Dame ocho preguntas abiertas para descubrir dónde pierde tiempo, sin sugerirle soluciones, y qué respuesta indicaría un problema costoso.",rec:[["Historias de usuario, con ejemplos", "https://www.atlassian.com/es/agile/project-management/user-stories", "español", "Guía", 0], ["Lienzo de modelo de negocio", "https://www.strategyzer.com/library/the-business-model-canvas", "inglés", "Guía", 1], ["Miro: tablero para mapear ideas", "https://miro.com/es/", "español", "Herramienta", 2]]}],
+ ["Ética y responsabilidad","Transversal",4,"Responder por el efecto de lo que se entrega.",{logro:"Puedes decir a quién afecta tu trabajo, qué revisaste y quién responde si falla.",reto:"Haz una revisión de impacto",pasos:[["Elige {ctx} donde intervenga la IA y lista a quién afecta si se equivoca.",20],["Define qué revisa una persona antes de que llegue al usuario.",25],["Escribe una nota de transparencia: qué hizo la IA y qué revisaste tú.",20]],entrega:"Una nota de transparencia que puedas adjuntar a tu trabajo.",prompt:"Trabajo como {rol}. Voy a usar IA para [uso]. Dime a qué personas podría perjudicar un error, cuál sería el peor caso realista y qué control humano pondrías antes de que el resultado llegue a ellas.",rec:[["Principios de IA responsable, de Microsoft", "https://learn.microsoft.com/es-es/training/modules/embrace-responsible-ai-principles-practices/", "español", "Curso", 0], ["Ethics of AI, de la Universidad de Helsinki", "https://ethics-of-ai.mooc.fi/", "inglés", "Curso", 1], ["Base de incidentes de IA", "https://incidentdatabase.ai/es/", "español", "Herramienta", 2]]}]
+];
+// Áreas de negocio: cinco competencias propias reemplazan las cinco técnicas; las otras nueve son comunes.
+const NEG=[["Analizar datos del área", "Del área", 4, "Leer cifras de ventas, clientes u operación y sacar conclusiones correctas.", {"logro": "Explicas de dónde sale cada cifra y qué decisión apoya.", "reto": "Responde una pregunta con datos", "pasos": [["Escribe una pregunta de tu área que se responda con datos que ya tienes.", 10], ["Calcula la respuesta en una hoja de cálculo, sin IA.", 40], ["Pídele a la IA el mismo análisis con datos ficticios o anonimizados y compara los resultados.", 30]], "entrega": "Una respuesta con su cálculo y las diferencias que encontraste.", "prompt": "Trabajo como {rol}. Quiero responder esta pregunta: [pregunta]. Tengo estas columnas: [lista, sin datos reales]. Dime qué cálculo harías, qué errores de los datos podrían engañarme y cómo comprobar el resultado a mano.", "rec": [["Ayuda y aprendizaje de Excel", "https://support.microsoft.com/es-es/excel", "español", "Guía", 0], ["Kaggle Learn: análisis de datos", "https://www.kaggle.com/learn", "inglés", "Curso", 1], ["Data Studio: tableros de Google", "https://datastudio.google.com/overview", "español", "Herramienta", 2]]}], ["Investigar clientes y mercado", "Del área", 4, "Reunir información confiable sobre clientes, proveedores o competidores.", {"logro": "Cada dato que presentas tiene una fuente que otra persona puede abrir.", "reto": "Investiga un caso con fuentes", "pasos": [["Elige un cliente, proveedor o mercado y escribe tres preguntas que cambiarían tu decisión.", 15], ["Usa la IA para proponer dónde buscar y verifica cada dato en su fuente original.", 45], ["Resume en media página: qué sabes, qué supones y qué falta.", 25]], "entrega": "Una ficha de media página con sus fuentes.", "prompt": "Trabajo como {rol} en una organización de tipo {emp}. Voy a investigar [tipo de cliente, proveedor o mercado]. No inventes datos. Dame diez preguntas útiles, dónde encontrar cada respuesta y qué señales indicarían que una fuente no es confiable.", "rec": [["Ayuda de Google Trends", "https://support.google.com/trends/?hl=es", "español", "Guía", 0], ["AI for Sales, de HubSpot Academy", "https://academy.hubspot.com/courses/ai-for-sales", "inglés", "Curso", 1], ["Google Trends Colombia", "https://trends.google.com/trends/?geo=CO", "español", "Herramienta", 2], ["Datos Abiertos Colombia", "https://www.datos.gov.co/", "español", "Herramienta", 2]]}], ["Crear contenido de trabajo", "Del área", 3, "Redactar propuestas, correos e informes claros y propios.", {"logro": "Tus textos hechos con IA suenan a ti y no contienen promesas que nadie revisó.", "reto": "Mejora un texto que usas seguido", "pasos": [["Toma {ctx} y marca qué debe lograr en quien lo lee.", 15], ["Pide a la IA dos versiones con ese objetivo y combina lo mejor con tu estilo.", 30], ["Revisa precios, fechas y promesas. Luego pide a un colega que lo lea.", 25]], "entrega": "Una plantilla revisada y lista para reutilizar.", "prompt": "Trabajo como {rol}. Este es mi texto, sin datos reales: [pega el texto]. Su objetivo es [objetivo] y lo lee [tipo de persona]. Dime qué frase no aporta, qué promesa es riesgosa y qué falta. Después propón una versión más corta.", "rec": [["HubSpot Academy: catálogo de cursos", "https://academy.hubspot.com/es/courses", "español", "Curso", 0], ["Generative AI Basics, de Trailhead", "https://trailhead.salesforce.com/content/learn/modules/generative-ai-basics", "inglés", "Curso", 1], ["LanguageTool: corrector de textos", "https://languagetool.org/es", "español", "Herramienta", 2]]}], ["Automatizar tareas repetitivas", "Del área", 3, "Conectar herramientas para dejar de hacer a mano lo que se repite.", {"logro": "Una tarea repetida se hace sola y sabes qué pasa cuando falla.", "reto": "Automatiza una tarea pequeña", "pasos": [["Lista las tareas que repites cada semana y elige una de bajo riesgo.", 15], ["Escribe el paso a paso: qué la inicia, qué hace y qué resultado deja.", 20], ["Constrúyela con una herramienta gratuita y pruébala con tres casos ficticios.", 70]], "entrega": "Una automatización probada y una nota de qué hacer si falla.", "prompt": "Trabajo como {rol}. Repito esta tarea cada semana: [pasos]. Uso estas herramientas: [lista]. Dime qué parte conviene automatizar, qué parte debe revisar una persona y cuál es la versión más simple que puedo construir en una hora.", "rec": [["Introducción a Power Automate, de Microsoft", "https://learn.microsoft.com/es-es/training/modules/get-started-flows/", "español", "Curso", 0], ["Cursos de n8n", "https://learn.n8n.io/", "inglés", "Curso", 1], ["Make Academy", "https://academy.make.com/", "inglés", "Curso", 1], ["Google Apps Script: primera automatización", "https://developers.google.com/apps-script/quickstart/automation?hl=es-419", "español", "Herramienta", 2]]}], ["Documentar y mejorar procesos", "Del área", 4, "Describir cómo se trabaja y encontrar dónde se pierde tiempo.", {"logro": "Otra persona puede hacer el proceso con tu documento, sin preguntarte.", "reto": "Dibuja un proceso y quítale un paso", "pasos": [["Elige un proceso tuyo y dibújalo paso a paso, con quién hace qué.", 35], ["Marca dónde se espera, se repite o se corrige trabajo.", 20], ["Propón un cambio, pruébalo una vez y mide el tiempo antes y después.", 45]], "entrega": "Un diagrama del proceso y un cambio medido.", "prompt": "Trabajo como {rol}. Este es mi proceso, sin nombres reales: [pasos]. Hazme preguntas hasta que lo entiendas. Luego señala esperas, repeticiones y puntos de error, y di en cuáles no conviene usar IA y por qué.", "rec": [["Documentación de procesos, con ejemplos", "https://asana.com/es/resources/process-documentation", "español", "Guía", 0], ["Mapeo de procesos en 7 pasos", "https://www.atlassian.com/es/work-management/project-management/process-mapping", "español", "Guía", 1], ["bpmn.io: diagramas de proceso", "https://demo.bpmn.io/", "inglés", "Herramienta", 2]]}]];
+const TI=6,esTI=c=>c===undefined||c<TI,comp=c=>esTI(c)?COMP:[...NEG,...COMP.slice(5)];
+const ROL=["desarrollador o desarrolladora de software","analista de calidad y pruebas","profesional de infraestructura y operaciones","profesional de datos e IA","profesional de análisis, arquitectura o liderazgo técnico","profesional de soporte de TI","profesional de ventas o del área comercial","profesional de operaciones o logística","profesional de un área administrativa o de apoyo"];
+const CTX=["una función o un módulo de tu proyecto","un flujo que ya hayas probado","un script o un despliegue tuyo","una consulta o un notebook tuyo","una historia de usuario o un diseño tuyo","una solución que apliques a un incidente frecuente","una propuesta o un correo a un cliente","un procedimiento o un reporte de operación","un informe o un documento tuyo"];
+const CLAVE=[[0,1,2,4,6],[2,1,6,9,12],[4,1,8,3,7],[6,8,9,12,13],[3,9,10,12,4],[1,10,8,11,12],[1,2,10,8,6],[4,0,3,6,8],[2,3,4,6,8]];
+const NIV=["Muy bajo","Bajo","Medio","Alto","Muy alto"];
+const REL=["Perdió mucha","Perdió algo","Igual","Ganó algo","Ganó mucha"];
+const ACU=["Muy en desacuerdo","En desacuerdo","Neutral","De acuerdo","Muy de acuerdo"];
+const SUS=["Creo que me gustaría usar esta herramienta con frecuencia.","Encontré la herramienta innecesariamente compleja.","Me pareció que la herramienta es fácil de usar.","Creo que necesitaría ayuda de una persona técnica para usarla.","Las funciones de la herramienta están bien integradas.","Hay demasiada inconsistencia en la herramienta.","Imagino que la mayoría de las personas aprendería a usarla rápidamente.","La herramienta me resultó muy incómoda de usar.","Me sentí con confianza al usar la herramienta.","Necesité aprender muchas cosas antes de poder usarla."];
+const UTIL="El resultado me sirve para decidir qué aprender o fortalecer.";
+// ───── Estado ─────
+const K="brujula-ia-v2",KP="brujula-ia-panel-v2";
+const leer=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const guardar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const nuevo=()=>({id:Math.random().toString(36).slice(2,10),paso:0,p:{},t:[],n:{},r:{},s:{},u:null,c:""});
+let S=leer(K,nuevo()),datos=leer(KP,[]);
+const app=document.getElementById("app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// ───── Vistas ─────
+const radios=(name,ops,val,cls="")=>`<div class="ops ${cls}">${ops.map((o,i)=>`<label><input type="radio" name="${name}" value="${i}" ${val===i?"checked":""}><span>${o}</span></label>`).join("")}</div>`;
+const grupo=(name,t,ops,val,cls,sub="")=>`<fieldset data-g="${name}"><legend>${t}</legend>${sub?`<p class="mut">${sub}</p>`:""}${radios(name,ops,val,cls)}</fieldset>`;
+const bloques=c=>[esTI(c)?"Técnica":"Del área","Interacción con IA","Transversal"];
+function vista(){
+ if(location.hash==="#panel")return panel();
+ document.getElementById("lnk").textContent="Panel del investigador";document.getElementById("lnk").href="#panel";
+ const P=S.paso;let h=P>0&&P<7?`<div class="prog" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="6" aria-valuenow="${P}"><i style="width:${P/6*100}%"></i></div>`:"";
+ if(P===0)h+=`<h1>¿Qué tan listo estás para trabajar con IA generativa?</h1>
+ <p>Responde entre 6 y 8 minutos y llévate tu ruta de aprendizaje: qué fortalecer primero, por qué y dónde aprenderlo gratis, según tu área.</p>
+ <div class="card"><h2>Consentimiento informado</h2>
+ <p>Este prototipo hace parte de un trabajo de grado de Ingeniería de Sistemas de la CUN sobre el efecto de la IA generativa en las competencias profesionales en Bogotá, con énfasis en el ingeniero de sistemas. Puede responderlo cualquier persona que use IA en su trabajo, de cualquier profesión y con o sin estudios formales.</p>
+ <p>Tu participación es voluntaria y puedes retirarte en cualquier momento. No se piden nombre, correo ni empresa. Las respuestas se guardan solo en este navegador; el investigador las recibe únicamente si al final decides enviarlas. Se usarán con fines académicos, conforme a la Ley 1581 de 2012.</p>
+ <div class="nav"><button data-a="sig">Acepto y quiero empezar</button></div></div>`;
+ if(P===1)h+=`<h1>Tu perfil</h1><div class="card">${PERFIL.map(([k,t,o])=>grupo("p-"+k,t,o,S.p[k])).join("")}
+ <fieldset><legend>¿En qué tareas la usas? Marca todas las que apliquen.</legend><div class="ops">${TAREAS.map((t,i)=>`<label><input type="checkbox" name="t" value="${i}" ${S.t.includes(i)?"checked":""}><span>${t}</span></label>`).join("")}</div></fieldset></div>`;
+ if(P>=2&&P<=4){const C=comp(S.p.cargo),b=bloques(S.p.cargo)[P-2];h+=`<h1>${[esTI(S.p.cargo)?"Competencias técnicas":"Competencias de tu área","Competencias de interacción con la IA","Competencias transversales"][P-2]}</h1><p>En cada una indica tu nivel actual y si crees que su relevancia cambió con la IA generativa.</p>`+C.map((c,i)=>c[1]===b?`<div class="card"><h2>${c[0]}</h2><p class="mut">${c[3]}</p>${grupo("n-"+i,"Tu nivel hoy",NIV,S.n[i],"esc")}${grupo("r-"+i,"Su relevancia en tu profesión",REL,S.r[i],"esc")}</div>`:"").join("")}
+ if(P===5)h+=resultado();
+ if(P===6)h+=`<h1>Evalúa la herramienta</h1><p>Tu opinión ayuda a mejorar el prototipo.</p><div class="card">${SUS.map((q,i)=>grupo("s-"+i,(i+1)+". "+q,ACU,S.s[i],"esc")).join("")}${grupo("u","11. "+UTIL,ACU,S.u,"esc")}
+ <label for="c"><b>¿Qué le cambiarías o agregarías? (opcional)</b></label><p class="mut">No escribas datos personales.</p><textarea id="c" maxlength="400">${esc(S.c)}</textarea></div>`;
+ if(P===7){const cod=codificar(S);h+=`<h1>Gracias. Falta un paso: enviar tu respuesta</h1><div class="card"><p>Envía este código a la persona que te compartió el enlace. Contiene tus respuestas sin ningún dato que te identifique.</p>
+ <textarea class="cod" id="cod" readonly aria-label="Código de respuesta">${cod}</textarea>
+ <div class="nav"><button data-a="copiar">Copiar código</button><a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(cod)}">Enviar por WhatsApp</a></div><p class="mut" id="ok" role="status"></p></div>
+ <div class="nav"><button class="sec" data-a="res">Ver mi resultado</button><button class="sec" data-a="reset">Borrar y empezar de nuevo</button></div>`}
+ if(P>0&&P<7)h+=`<div id="err" role="alert"></div><div class="nav"><button class="sec" data-a="ant">Atrás</button><button data-a="sig">${P===4?"Ver mi resultado":P===5?"Continuar y evaluar la herramienta":P===6?"Terminar":"Continuar"}</button></div>`;
+ app.innerHTML=h;
+}
+const poner=(t,s)=>t.replace(/{rol}/g,ROL[s.p.cargo]).replace(/{ctx}/g,CTX[s.p.cargo]).replace(/{emp}/g,PERFIL[2][2][s.p.emp].toLowerCase());
+const niveles=k=>k===1?"1 nivel":k+" niveles";
+function brechas(s){return comp(s.p.cargo).map((c,i)=>({i,n:c[0],nivel:s.n[i]+1,meta:c[2],b:Math.max(0,c[2]-s.n[i]-1),cl:CLAVE[s.p.cargo].includes(i),rel:s.r[i]}))}
+function ruta(s){
+ const B=brechas(s),pun=x=>x.b*2+(x.cl?1.5:0)+Math.max(0,x.rel-2),ord=(a,b)=>pun(b)-pun(a)||a.i-b.i;
+ const g=B.filter(x=>x.b>0).sort(ord);
+ return g.length?g:B.filter(x=>x.nivel<5).map(x=>({...x,meta:x.nivel+1,extra:true})).sort(ord).slice(0,3);
+}
+const prioridades=s=>ruta(s).slice(0,3);
+const minus=t=>t.charAt(0).toLowerCase()+t.slice(1);
+const enl=r=>`<li><a href="${esc(r[1])}" target="_blank" rel="noopener">${r[0]}</a> <span class="mut">${r[3]} · ${r[2]}</span></li>`;
+// Con nivel 1 o 2 se empieza por lo básico; desde 3 se propone primero lo avanzado.
+function aprende(x,s){
+ const R=comp(s.p.cargo)[x.i][4].rec,c=[...R.filter(r=>r[4]<2)].sort((a,b)=>x.nivel<=2?a[4]-b[4]:b[4]-a[4]),h=R.filter(r=>r[4]===2);
+ return `<div class="apr"><div><h3>Dónde aprenderlo</h3><ul>${c.map(enl).join("")}</ul></div>${h.length?`<div><h3>Con qué practicar</h3><ul>${h.map(enl).join("")}</ul></div>`:""}</div>`;
+}
+function porque(x){
+ const r=[x.extra?"Ya cumples la meta; este es tu siguiente salto":`Estás en ${x.nivel} de 5 (la meta es ${x.meta})`];
+ if(x.cl)r.push("es clave en tu cargo");if(x.rel>=3)r.push(`dijiste que ganó ${x.rel===4?"mucha":"algo de"} relevancia`);
+ return r.length>1?r.slice(0,-1).join(", ")+" y "+r[r.length-1]+".":r[0]+".";
+}
+function perfil(s){
+ const uso=s.p.frec>=2,crit=(s.n[6]+s.n[9]+s.n[8]+s.n[esTI(s.p.cargo)?4:13])/4>=2.75;
+ return uso&&crit?["Piloto con criterio","Usas la IA con frecuencia y sabes revisar lo que entrega. Tu siguiente paso es que tu equipo también lo haga: comparte tus reglas y plantillas."]
+ :uso?["Vas rápido, te falta freno","Usas la IA con frecuencia, pero tu capacidad de revisar, cuestionar y proteger va más atrás. Ahí es donde un error sale con tu nombre."]
+ :crit?["Buena base, poco uso","Tienes el criterio para revisar lo que produce la IA, pero la usas poco. Puedes ganar tiempo con poco riesgo si empiezas por tareas fáciles de verificar."]
+ :["En punto de partida","Usas poco la IA y todavía estás fortaleciendo tu criterio para revisarla. Conviene avanzar en ambas a la vez, con tareas pequeñas."];
+}
+function alertas(s){
+ const o=[],n=i=>s.n[i]+1;
+ if(s.p.conf>=3&&n(6)<4)o.push(["Confías más de lo que revisas",`Tu confianza en la IA es ${PERFIL[5][2][s.p.conf].toLowerCase()==="mucho"?"alta":"total"}, pero tu nivel para validar es ${n(6)} de 5.`,"Desde hoy: no uses una respuesta sin comprobarla en una fuente que no sea la IA."]);
+ if(s.p.frec>=2&&n(8)<4)o.push(["Puedes estar exponiendo datos",`Usas IA cada semana y tu nivel para proteger datos es ${n(8)} de 5.`,"Desde hoy: cambia nombres, documentos y claves por datos ficticios antes de pegar."]);
+ if(esTI(s.p.cargo)&&s.t.includes(0)&&n(4)<4)o.push(["Tu código con IA puede llevar fallas de seguridad",`La usas para escribir código y tu nivel en seguridad es ${n(4)} de 5.`,"Desde hoy: en cada fragmento revisa entradas, permisos y secretos."]);
+ if(s.p.frec>=2&&s.p.conf<=1)o.push(["La usas, pero no le crees","Es sano desconfiar, pero revisar todo desde cero te quita el tiempo que ganaste.","Desde hoy: úsala solo donde puedas comprobar el resultado en menos de cinco minutos."]);
+ if(s.p.frec<=1&&n(5)<4)o.push(["Estás dejando tiempo sobre la mesa","Usas poco la IA y te cuesta darle instrucciones claras; una cosa alimenta la otra.","Desde hoy: elige una sola tarea semanal y resuélvela siempre con la misma plantilla."]);
+ return o.slice(0,2);
+}
+const puntos=(v,m)=>`<span class="pts" role="img" aria-label="Nivel ${v} de 5, meta ${m}">${[1,2,3,4,5].map(k=>`<i class="${k<=v?"on":k<=m?"me":""}"></i>`).join("")}</span>`;
+function resultado(){
+ const C=comp(S.p.cargo),B=brechas(S),R=ruta(S),pf=perfil(S),al=alertas(S),F=[...B].sort((a,b)=>b.nivel-a.nivel||(b.cl-a.cl)||a.i-b.i)[0],hay=B.filter(x=>x.b>0).length;
+ const et=[["Ahora","Semanas 1 a 3",R.slice(0,3)],["Después","Mes 2",R.slice(3,6)],["Más adelante","Desde el mes 3",R.slice(6)]].filter(e=>e[2].length);
+ const tar=(x,k)=>{const d=C[x.i][4],T=d.pasos.reduce((q,z)=>q+z[1],0);return `<div class="card plan"><p class="sob">Semana ${k+1}</p><h2>${x.n}</h2><p>${porque(x)}</p>${aprende(x,S)}
+ <h3>Ponlo en práctica: ${minus(d.reto)} <span class="mut">(${T} min)</span></h3>
+ <ul class="chk">${d.pasos.map((z,j)=>`<li><label><input type="checkbox" data-k="${x.i}-${j}" ${S.h&&S.h[x.i+"-"+j]?"checked":""}><span>${poner(z[0],S)} <em>${z[1]} min</em></span></label></li>`).join("")}</ul>
+ <p><b>Al terminar tienes:</b> ${minus(d.entrega)}</p><p><b>Subiste de nivel cuando:</b> ${minus(d.logro)}</p>
+ <details><summary>Instrucción lista para practicar con tu asistente de IA</summary><p class="pr" id="pr${x.i}">${esc(poner(d.prompt,S))}</p><button class="sec" data-a="prompt" data-i="${x.i}">Copiar instrucción</button> <span class="mut" role="status" id="po${x.i}"></span></details></div>`};
+ const cor=x=>`<div class="card plan"><h3>${x.n}</h3><p>${porque(x)}</p>${aprende(x,S)}<p><b>Subiste de nivel cuando:</b> ${minus(C[x.i][4].logro)}</p></div>`;
+ return `<h1>Tu resultado</h1>
+ <div class="card hero"><p class="sob">Tu perfil frente a la IA</p><h2>${pf[0]}</h2><p>${pf[1]}</p><p class="fz"><b>${F.nivel>=4?"Tu mayor fortaleza":"Lo que mejor manejas hoy"}:</b> ${F.n.toLowerCase().replace(/\bia\b/g,"IA")} (${F.nivel} de 5).</p></div>
+ ${al.length?`<h2 class="sec2">${al.length===1?"Un riesgo que muestran":"Dos riesgos que muestran"} tus respuestas</h2><div class="dos">${al.map(a=>`<div class="card al"><h3>${a[0]}</h3><p>${a[1]}</p><p><b>${a[2]}</b></p></div>`).join("")}</div>`:""}
+ ${R.length?`<h2 class="sec2">Tu ruta de aprendizaje</h2><p>Ordenamos las competencias según lo que te falta, tu cargo y lo que consideras relevante.</p>
+ <ol class="map">${et.map(e=>`<li><b>${e[0]}</b><span class="mut">${e[1]}</span><ul>${e[2].map(x=>`<li>${x.n} <span class="mut" style="white-space:nowrap">${x.nivel} → ${x.meta}</span></li>`).join("")}</ul></li>`).join("")}</ol>
+ <p class="mut">Los recursos tienen una opción gratuita. Algunos piden crear una cuenta o cobran por el certificado o por funciones extra. Enlaces revisados el 20 de diciembre de 2026.</p>
+ <h2 class="sec2">Ahora: una competencia por semana</h2><p>Aprende con un recurso y aplícalo en tu trabajo. Marca los pasos: tu avance se guarda en este navegador.</p>${et[0][2].map(tar).join("")}
+ ${et.slice(1).map(e=>`<details class="card et"><summary><b>${e[0]}: ${minus(e[1])}</b> · ${e[2].length} ${e[2].length===1?"competencia":"competencias"} con sus recursos</summary>${e[2].map(cor).join("")}</details>`).join("")}
+ <div class="card noprint"><h3>Llévate la ruta</h3><p>Agrega las tres primeras semanas a tu calendario. En la semana 4 repite el diagnóstico: la ruta se actualiza con tu avance.</p><div class="nav"><button data-a="ics">Agregar a mi calendario</button><button class="sec" data-a="print">Guardar en PDF</button><button class="sec" data-a="otra">Repetir diagnóstico</button></div></div>`
+ :`<div class="card"><h2>Nivel máximo en las 14 competencias</h2><p>Tu siguiente reto es enseñar: acompaña a un colega en la competencia que más te costó.</p></div>`}
+ <details class="card"${hay?"":" open"}><summary><b>Ver las 14 competencias</b> · ${hay?`te falta llegar a la meta en ${hay}`:"cumples la meta en todas"}</summary>
+ <p style="margin-top:12px"><b>¿Cómo se calcula?</b> Restamos el nivel que marcaste a la meta de cada competencia. La meta es 4 (alto) en las que sirven para dirigir, comprobar y proteger el trabajo hecho con IA, y 3 (medio) en las que la IA apoya de forma más directa o que dependen de tu organización.</p><p class="ley"><span class="pts"><i class="on"></i></span> tu nivel hoy &nbsp; <span class="pts"><i class="me"></i></span> lo que te falta para la meta</p>
+ ${bloques(S.p.cargo).map(b=>`<h3 style="margin-top:16px">${b}</h3>`+B.filter(x=>C[x.i][1]===b).map(x=>`<div class="fila f2"><span>${x.n}</span>${puntos(x.nivel,x.meta)}<span class="${x.b?"fal":"cum"}">${x.b?"Te falta"+(x.b>1?"n ":" ")+niveles(x.b):"Meta cumplida"}${S.prev&&S.prev[x.i]!==undefined&&S.prev[x.i]+1!==x.nivel?` · antes ${S.prev[x.i]+1}`:""}</span></div>`).join("")).join("")}
+ <p class="mut" style="margin-top:12px">Las metas son un criterio inicial del autor con base en la literatura; todavía no las ha validado un grupo de expertos. El resultado se basa en tu propia percepción: orienta, no certifica.</p></details>`;
+}
+function ics(){
+ const z=n=>String(n).padStart(2,"0"),f=(d,h)=>`${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}T${h}00`,e=t=>t.replace(/\\/g,"\\\\").replace(/([,;])/g,"\\$1").replace(/\n/g,"\\n");
+ const base=new Date();base.setDate(base.getDate()+((8-base.getDay())%7||7));
+ const dia=k=>{const d=new Date(base);d.setDate(d.getDate()+7*k);return d};
+ const ev=prioridades(S).map((x,k)=>{const d=comp(S.p.cargo)[x.i][4];return [dia(k),"Ruta IA: "+x.n,"Aprende:\n"+d.rec.filter(r=>r[4]<2).map(r=>r[0]+": "+r[1]).join("\n")+"\nPractica: "+d.reto+"\n"+d.pasos.map((q,j)=>`${j+1}. ${poner(q[0],S)} (${q[1]} min)`).join("\n")+"\nEntregable: "+d.entrega]});
+ ev.push([dia(3),"Repetir el diagnóstico Brújula IA","Compara tu nivel con el de hace tres semanas."]);
+ const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Brujula IA//ES",...ev.flatMap(([d,t,x],k)=>["BEGIN:VEVENT",`UID:${S.id}-${k}@brujula-ia`,`DTSTAMP:${f(new Date(),"0000")}Z`,`DTSTART:${f(d,"1900")}`,`DTEND:${f(d,"2000")}`,"SUMMARY:"+e(t),"DESCRIPTION:"+e(x),"END:VEVENT"]),"END:VCALENDAR"];
+ bajar(L.join("\r\n"),"text/calendar","ruta-brujula-ia.ics");
+}
+function bajar(t,tipo,n){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:tipo}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+// ───── Código de respuesta ─────
+const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const ub64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)));
+const lista=(o,n)=>Array.from({length:n},(_,i)=>o[i]);
+function codificar(s){return "BIA2."+b64(JSON.stringify([s.id,PERFIL.map(p=>s.p[p[0]]),s.t,lista(s.n,14),lista(s.r,14),lista(s.s,10),s.u,s.c]))}
+function decodificar(c){
+ const a=JSON.parse(ub64(c.replace(/^BIA2\./,"")));
+ const en=(v,m)=>Number.isInteger(v)&&v>=0&&v<m,arr=(x,n,m)=>Array.isArray(x)&&x.length===n&&x.every(v=>en(v,m));
+ if(!/^[a-z0-9]{4,12}$/.test(a[0])||!Array.isArray(a[1])||a[1].length!==6||!a[1].every((v,i)=>en(v,PERFIL[i][2].length))||!Array.isArray(a[2])||!a[2].every(v=>en(v,TAREAS.length))||!arr(a[3],14,5)||!arr(a[4],14,5)||!arr(a[5],10,5)||!en(a[6],5))throw 0;
+ return {id:a[0],p:a[1],t:a[2],n:a[3],r:a[4],s:a[5],u:a[6],c:String(a[7]||"").slice(0,400)};
+}
+const sus=s=>s.reduce((a,v,i)=>a+(i%2?4-v:v),0)*2.5;
+const mediana=a=>{const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+const prom=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const f1=x=>x.toLocaleString("es-CO",{maximumFractionDigits:1});
+// ───── Panel ─────
+let G="ti";
+function panel(msg=""){
+ const todos=datos.length,nt=datos.filter(d=>esTI(d.p[0])).length;return pintar(msg,datos.filter(d=>esTI(d.p[0])===(G==="ti")),todos,nt);
+}
+function pintar(msg,datos,todos,nt){
+ document.getElementById("lnk").textContent="Ir al autodiagnóstico";document.getElementById("lnk").href="#";
+ const N=datos.length,pc=k=>Math.round(k/N*100)+" %";
+ let h=`<h1>Panel del investigador</h1><div class="card noprint"><h2>Agregar respuestas</h2><p>Pega uno o varios códigos. Los repetidos se cuentan una sola vez. Los datos quedan solo en este navegador.</p><textarea class="cod" id="imp" aria-label="Códigos de respuesta"></textarea><p role="status" class="mut">${msg}</p><div class="nav"><button data-a="imp">Agregar</button>${todos?`<button class="sec" data-a="csv">Descargar CSV</button><button class="sec" data-a="print">Imprimir</button><button class="sec" data-a="vaciar">Vaciar panel</button>`:""}</div></div>`;
+ h+=`<div class="ops noprint" style="margin-bottom:16px" role="group" aria-label="Grupo">${[["ti","Ingeniería y TI",nt],["neg","Áreas de negocio",todos-nt]].map(g=>`<button class="${G===g[0]?"":"sec"}" aria-pressed="${G===g[0]}" data-a="grupo" data-g="${g[0]}">${g[1]} (${g[2]})</button>`).join("")}</div>`;
+ if(!N){app.innerHTML=h+`<p>Todavía no hay respuestas en este grupo.</p>`;return}
+ h+=`<div class="card"><div class="kp"><div><b>${N}</b>respuestas</div><div><b>${f1(prom(datos.map(d=>sus(d.s))))}</b>puntaje SUS promedio (0 a 100)</div><div><b>${pc(datos.filter(d=>d.u>=3).length)}</b>considera útil el resultado</div><div><b>${pc(datos.filter(d=>d.p[4]>=2).length)}</b>usa IA cada semana o más</div></div></div>`;
+ const R=comp(G==="ti"?0:TI).map((c,i)=>({n:c[0],b:c[1],g:datos.filter(d=>d.r[i]>=3).length,q:datos.filter(d=>d.r[i]<=1).length,mr:mediana(datos.map(d=>d.r[i]+1)),mn:mediana(datos.map(d=>d.n[i]+1)),br:datos.filter(d=>d.n[i]+1<c[2]).length})).sort((a,b)=>b.g-a.g||b.mr-a.mr);
+ h+=`<div class="card"><h2>Relevancia y nivel por competencia</h2><div class="scroll"><table><thead><tr><th>Competencia</th><th>Gana relevancia</th><th>Pierde relevancia</th><th>Mediana relevancia</th><th>Mediana nivel</th><th>Con brecha</th></tr></thead><tbody>${R.map(r=>`<tr><td>${r.n}</td><td>${pc(r.g)}</td><td>${pc(r.q)}</td><td>${f1(r.mr)}</td><td>${f1(r.mn)}</td><td>${pc(r.br)}</td></tr>`).join("")}</tbody></table></div></div>`;
+ const dist=(t,o,f)=>`<h3 style="margin-top:16px">${t}</h3>`+o.map((x,i)=>{const k=datos.filter(d=>f(d,i)).length;return `<div class="fila"><span>${x}</span><div class="barra"><i style="width:${k/N*100}%"></i></div><span>${k} (${pc(k)})</span></div>`}).join("");
+ h+=`<div class="card"><h2>Perfil y uso</h2>${PERFIL.map((p,j)=>dist(p[1],p[2],(d,i)=>d.p[j]===i)).join("")}${dist("Tareas en las que usan IA",TAREAS,(d,i)=>d.t.includes(i))}</div>`;
+ const com=datos.filter(d=>d.c.trim());if(com.length)h+=`<div class="card"><h2>Comentarios</h2><ul>${com.map(d=>`<li>${esc(d.c)}</li>`).join("")}</ul></div>`;
+ app.innerHTML=h;
+}
+function csv(){
+ const q=v=>{let s=String(v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+ const cn=t=>COMP.map((c,i)=>t+c[0]+(i<5?" / "+NEG[i][0]:""));
+ const cab=["id",...PERFIL.map(p=>p[0]),"tareas","grupo",...cn("nivel: "),...cn("relevancia: "),...SUS.map((_,i)=>"SUS"+(i+1)),"SUS puntaje","utilidad","comentario"];
+ const fil=datos.map(d=>[d.id,...d.p.map((v,i)=>PERFIL[i][2][v]),d.t.map(i=>TAREAS[i]).join("; "),esTI(d.p[0])?"Ingeniería y TI":"Negocio",...d.n.map(v=>v+1),...d.r.map(v=>v+1),...d.s.map(v=>v+1),sus(d.s),d.u+1,d.c]);
+ bajar("\ufeff"+[cab,...fil].map(r=>r.map(q).join(",")).join("\r\n"),"text/csv","respuestas-brujula-ia.csv");
+}
+// ───── Eventos ─────
+app.addEventListener("change",e=>{const t=e.target;if(t.type==="radio"){const[g,k]=t.name.split("-"),v=+t.value;if(g==="u")S.u=v;else{if(k==="cargo"&&S.p.cargo!==undefined&&esTI(S.p.cargo)!==esTI(v)){for(let i=0;i<5;i++){delete S.n[i];delete S.r[i]}S.h={};delete S.prev}S[g][k]=v}t.closest("fieldset").classList.remove("falta")}
+ if(t.dataset.k){S.h=S.h||{};S.h[t.dataset.k]=t.checked}else if(t.type==="checkbox"){const v=+t.value;S.t=t.checked?(v===NADA?[NADA]:[...S.t.filter(x=>x!==NADA),v]):S.t.filter(x=>x!==v);app.querySelectorAll('input[name=t]').forEach(x=>x.checked=S.t.includes(+x.value))}
+ guardar(K,S)});
+app.addEventListener("input",e=>{if(e.target.id==="c"){S.c=e.target.value;guardar(K,S)}});
+app.addEventListener("click",async e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
+ const ir=n=>{S.paso=n;guardar(K,S);vista();scrollTo(0,0)};
+ if(a==="sig"){const f=[...app.querySelectorAll("fieldset[data-g]")].filter(x=>!x.querySelector("input:checked"));app.querySelectorAll(".falta").forEach(x=>x.classList.remove("falta"));
+  if(f.length){f.forEach(x=>x.classList.add("falta"));document.getElementById("err").innerHTML=`<p class="err">Faltan ${f.length} ${f.length===1?"respuesta":"respuestas"}. Están marcadas con una línea naranja.</p>`;f[0].scrollIntoView({block:"center"});return}ir(S.paso+1)}
+ if(a==="grupo"){G=e.target.dataset.g;panel();return}
+ if(a==="ant")ir(S.paso-1);if(a==="res")ir(5);if(a==="print"){app.querySelectorAll("details.et").forEach(d=>d.open=true);print()}if(a==="csv")csv();if(a==="ics")ics();
+ if(a==="otra"&&confirm("Vas a evaluar de nuevo las 14 competencias. Guardaremos tu nivel anterior para comparar.")){S.prev=S.n;S.n={};S.h={};ir(2)}
+ if(a==="prompt"){const i=e.target.dataset.i;let ok=true;try{await navigator.clipboard.writeText(document.getElementById("pr"+i).textContent)}catch(x){ok=false}document.getElementById("po"+i).textContent=ok?"Copiada.":"Selecciona el texto y cópialo."}
+ if(a==="reset"&&confirm("Se borrarán tus respuestas de este navegador. ¿Continuar?")){S=nuevo();ir(0)}
+ if(a==="copiar"){const t=document.getElementById("cod");let ok=true;try{await navigator.clipboard.writeText(t.value)}catch(x){t.select();ok=document.execCommand("copy")}document.getElementById("ok").textContent=ok?"Código copiado.":"No se pudo copiar. Selecciona el texto y cópialo."}
+ if(a==="vaciar"&&confirm("Se borrarán todas las respuestas del panel. ¿Continuar?")){datos=[];guardar(KP,datos);panel()}
+ if(a==="imp"){let n=0,r=0,m=0;(document.getElementById("imp").value.match(/BIA2\.[\w-]+/g)||[]).forEach(c=>{try{const d=decodificar(c);if(datos.some(x=>x.id===d.id))r++;else{datos.push(d);n++}}catch(x){m++}});guardar(KP,datos);panel(`Agregadas: ${n}. Repetidas: ${r}. Con error: ${m}.`)}
+});
+addEventListener("hashchange",()=>{vista();scrollTo(0,0)});
+vista();
+</script>
+</body>
+</html>
