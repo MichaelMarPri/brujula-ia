@@ -48,6 +48,7 @@ summary{cursor:pointer;padding:4px 0}.plan summary{font-weight:600;color:var(--a
 .fila.f2{grid-template-columns:minmax(0,1fr) auto 170px}.fal{color:var(--warn);font-weight:600}.cum{color:var(--acc);font-weight:600}.ley{font-size:14px;margin:12px 0 0}
 @media(max-width:560px){.fila.f2{grid-template-columns:auto 1fr}.f2>span:first-child{grid-column:1/-1}.fila{grid-template-columns:1fr 60px}.fila .barra{grid-column:1/-1;grid-row:2}.esc span{font-size:12px}h1{font-size:25px}}
 .map{list-style:none;padding:0;margin:0 0 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.map>li{border-top:4px solid var(--acc);background:var(--card);padding:12px}.map>li>b{display:block}.map ul,.apr ul{padding-left:18px;margin:8px 0 0}.apr{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;background:var(--soft);border-radius:8px;padding:14px;margin:0 0 16px}.apr a{color:var(--acc)}.apr li{margin-bottom:6px}.et>.card{margin:14px 0 0;border-width:1px 0 0;border-radius:0;padding:14px 0 0}
+.pas{padding-left:20px;margin:0 0 12px}.pas li{margin-bottom:8px}.ve .card{margin:0}
 @media print{header,.nav,.noprint{display:none!important}body{background:#fff}.card{break-inside:avoid}}
 </style>
 </head>
@@ -65,6 +66,10 @@ const PERFIL=[
  ["frec","¿Con qué frecuencia usas IA generativa en tu trabajo?",["Nunca","Pocas veces al mes","Varias veces por semana","Todos los días"]],
  ["conf","¿Cuánto confías en lo que genera la IA?",["Nada","Poco","Medianamente","Mucho","Totalmente"]]
 ];
+// Herramientas y familias de modelos (diciembre de 2026). Se pregunta por familia porque las versiones cambian cada pocas semanas.
+const IAS=["ChatGPT","Claude","Gemini","Microsoft Copilot","GitHub Copilot","Perplexity","DeepSeek","Meta AI","Otra"],NOIA=IAS.length;
+const FIN=["Otro modelo","No sé cuál uso"];
+const MOD=[["Automático","GPT-6","GPT-5"],["Fable","Opus","Sonnet","Haiku"],["Automático","Flash","Pro","Gemini 4"],["Automático","GPT","Claude"],["Automático","GPT","Claude","Gemini"],["Automático","Sonar","GPT","Claude","Gemini"],["Flash","Pro"]].map(m=>[...m,...FIN]);
 const TAREAS=["Escribir código","Depurar","Hacer pruebas","Documentar","Diseñar o planear","Aprender algo nuevo","Analizar datos","Redactar textos o correos","Investigar clientes o mercado","Automatizar tareas","Ninguna"],NADA=TAREAS.length-1;
 // meta: nivel de referencia. Valor inicial definido por el autor a partir de la literatura; se ajusta con los resultados de la encuesta.
 const COMP=[
@@ -98,26 +103,35 @@ const UTIL="El resultado me sirve para decidir qué aprender o fortalecer.";
 const K="brujula-ia-v2",KP="brujula-ia-panel-v2";
 const leer=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const guardar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const nuevo=()=>({id:Math.random().toString(36).slice(2,10),paso:0,p:{},t:[],n:{},r:{},s:{},u:null,c:""});
+const nuevo=()=>({id:Math.random().toString(36).slice(2,10),paso:-1,p:{},t:[],k:[],ia:null,mo:null,n:{},r:{},s:{},u:null,c:""});
 let S=leer(K,nuevo()),datos=leer(KP,[]);
+if(S.paso===0&&!Object.keys(S.p).length)S.paso=-1;S.k=S.k||[];if(S.ia===undefined)S.ia=S.mo=null;
 const app=document.getElementById("app");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // ───── Vistas ─────
 const radios=(name,ops,val,cls="")=>`<div class="ops ${cls}">${ops.map((o,i)=>`<label><input type="radio" name="${name}" value="${i}" ${val===i?"checked":""}><span>${o}</span></label>`).join("")}</div>`;
 const grupo=(name,t,ops,val,cls,sub="")=>`<fieldset data-g="${name}"><legend>${t}</legend>${sub?`<p class="mut">${sub}</p>`:""}${radios(name,ops,val,cls)}</fieldset>`;
 const bloques=c=>[esTI(c)?"Técnica":"Del área","Interacción con IA","Transversal"];
+const modelo=()=>MOD[S.ia]?grupo("mo",`¿Qué modelo usas más en ${IAS[S.ia]}?`,MOD[S.ia],S.mo,"","Suele aparecer cerca del cuadro donde escribes. Si no lo sabes, marca la última opción."):"";
 function vista(){
  if(location.hash==="#panel")return panel();
  document.getElementById("lnk").textContent="Panel del investigador";document.getElementById("lnk").href="#panel";
  const P=S.paso;let h=P>0&&P<7?`<div class="prog" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="6" aria-valuenow="${P}"><i style="width:${P/6*100}%"></i></div>`:"";
- if(P===0)h+=`<h1>¿Qué tan listo estás para trabajar con IA generativa?</h1>
- <p>Responde entre 6 y 8 minutos y llévate tu ruta de aprendizaje: qué fortalecer primero, por qué y dónde aprenderlo gratis, según tu área.</p>
+ if(P===-1)h+=`<h1>Descubre qué aprender para trabajar mejor con IA</h1>
+ <p>Brújula IA es un autodiagnóstico gratuito y anónimo. Te ayuda a reconocer qué manejas bien, qué te conviene fortalecer y dónde aprenderlo, sin importar tu profesión ni si tienes un título.</p>
+ <div class="card"><h2>Cómo funciona</h2><ol class="pas"><li><b>Cuéntanos de tu trabajo.</b> Tu cargo, tu experiencia y las herramientas de IA que usas.</li><li><b>Evalúa 14 competencias.</b> Marca tu nivel actual y si crees que ahora importan más o menos.</li><li><b>Recibe tu resultado.</b> Aparece al instante, en esta misma página.</li></ol><p class="mut">Toma cerca de 8 minutos. No hay respuestas buenas ni malas: mientras más honestas sean, más útil será tu ruta.</p><div class="nav"><button data-a="sig">Empezar</button></div></div>
+ <h2 class="sec2">Qué verás al final</h2><div class="dos ve"><div class="card"><h3>Tu perfil frente a la IA</h3><p>Cómo la usas hoy y cuál es tu mayor fortaleza.</p></div><div class="card"><h3>Tus riesgos</h3><p>Hasta dos alertas según tus respuestas, con algo que puedes hacer desde hoy.</p></div><div class="card"><h3>Tu ruta de aprendizaje</h3><p>Qué fortalecer primero y qué dejar para después, según tu cargo.</p></div><div class="card"><h3>Dónde aprender</h3><p>Cursos, guías y herramientas con opción gratuita, y retos para practicar en tu trabajo.</p></div></div>
+ <p class="mut" style="margin-top:16px">Ejemplo de una ruta:</p><ol class="map" aria-label="Ejemplo de ruta"><li><b>Ahora</b><span class="mut">Semanas 1 a 3</span><ul><li>Proteger datos al usar IA <span class="mut" style="white-space:nowrap">2 → 4</span></li></ul></li><li><b>Después</b><span class="mut">Mes 2</span><ul><li>Revisar y validar lo que genera la IA <span class="mut">3 → 4</span></li></ul></li><li><b>Más adelante</b><span class="mut">Desde el mes 3</span><ul><li>Pensamiento crítico <span class="mut">3 → 4</span></li></ul></li></ol>
+ <div class="nav"><button data-a="sig">Empezar</button></div>`;
+ if(P===0)h+=`<h1>Antes de empezar</h1>
  <div class="card"><h2>Consentimiento informado</h2>
  <p>Este prototipo hace parte de un trabajo de grado de Ingeniería de Sistemas de la CUN sobre el efecto de la IA generativa en las competencias profesionales en Bogotá, con énfasis en el ingeniero de sistemas. Puede responderlo cualquier persona que use IA en su trabajo, de cualquier profesión y con o sin estudios formales.</p>
  <p>Tu participación es voluntaria y puedes retirarte en cualquier momento. No se piden nombre, correo ni empresa. Las respuestas se guardan solo en este navegador; el investigador las recibe únicamente si al final decides enviarlas. Se usarán con fines académicos, conforme a la Ley 1581 de 2012.</p>
- <div class="nav"><button data-a="sig">Acepto y quiero empezar</button></div></div>`;
+ <div class="nav"><button class="sec" data-a="ant">Atrás</button><button data-a="sig">Acepto y quiero empezar</button></div></div>`;
  if(P===1)h+=`<h1>Tu perfil</h1><div class="card">${PERFIL.map(([k,t,o])=>grupo("p-"+k,t,o,S.p[k])).join("")}
- <fieldset><legend>¿En qué tareas la usas? Marca todas las que apliquen.</legend><div class="ops">${TAREAS.map((t,i)=>`<label><input type="checkbox" name="t" value="${i}" ${S.t.includes(i)?"checked":""}><span>${t}</span></label>`).join("")}</div></fieldset></div>`;
+ <fieldset><legend>¿Qué herramientas de IA conoces? Marca todas las que apliquen.</legend><div class="ops">${IAS.map((t,i)=>`<label><input type="checkbox" name="k" value="${i}" ${S.k.includes(i)?"checked":""}><span>${t}</span></label>`).join("")}</div></fieldset>
+ ${grupo("ia","¿Cuál usas más?",[...IAS,"Ninguna"],S.ia)}<div id="mod" aria-live="polite">${modelo()}</div>
+ <fieldset><legend>¿En qué tareas usas la IA? Marca todas las que apliquen.</legend><div class="ops">${TAREAS.map((t,i)=>`<label><input type="checkbox" name="t" value="${i}" ${S.t.includes(i)?"checked":""}><span>${t}</span></label>`).join("")}</div></fieldset></div>`;
  if(P>=2&&P<=4){const C=comp(S.p.cargo),b=bloques(S.p.cargo)[P-2];h+=`<h1>${[esTI(S.p.cargo)?"Competencias técnicas":"Competencias de tu área","Competencias de interacción con la IA","Competencias transversales"][P-2]}</h1><p>En cada una indica tu nivel actual y si crees que su relevancia cambió con la IA generativa.</p>`+C.map((c,i)=>c[1]===b?`<div class="card"><h2>${c[0]}</h2><p class="mut">${c[3]}</p>${grupo("n-"+i,"Tu nivel hoy",NIV,S.n[i],"esc")}${grupo("r-"+i,"Su relevancia en tu profesión",REL,S.r[i],"esc")}</div>`:"").join("")}
  if(P===5)h+=resultado();
  if(P===6)h+=`<h1>Evalúa la herramienta</h1><p>Tu opinión ayuda a mejorar el prototipo.</p><div class="card">${SUS.map((q,i)=>grupo("s-"+i,(i+1)+". "+q,ACU,S.s[i],"esc")).join("")}${grupo("u","11. "+UTIL,ACU,S.u,"esc")}
@@ -205,12 +219,15 @@ function bajar(t,tipo,n){const a=document.createElement("a");a.href=URL.createOb
 const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const ub64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)));
 const lista=(o,n)=>Array.from({length:n},(_,i)=>o[i]);
-function codificar(s){return "BIA2."+b64(JSON.stringify([s.id,PERFIL.map(p=>s.p[p[0]]),s.t,lista(s.n,14),lista(s.r,14),lista(s.s,10),s.u,s.c]))}
+function codificar(s){return "BIA3."+b64(JSON.stringify([s.id,PERFIL.map(p=>s.p[p[0]]),s.t,lista(s.n,14),lista(s.r,14),lista(s.s,10),s.u,s.c,s.k,s.ia,s.mo]))}
 function decodificar(c){
- const a=JSON.parse(ub64(c.replace(/^BIA2\./,"")));
+ const a=JSON.parse(ub64(c.replace(/^BIA[23]\./,"")));
  const en=(v,m)=>Number.isInteger(v)&&v>=0&&v<m,arr=(x,n,m)=>Array.isArray(x)&&x.length===n&&x.every(v=>en(v,m));
  if(!/^[a-z0-9]{4,12}$/.test(a[0])||!Array.isArray(a[1])||a[1].length!==6||!a[1].every((v,i)=>en(v,PERFIL[i][2].length))||!Array.isArray(a[2])||!a[2].every(v=>en(v,TAREAS.length))||!arr(a[3],14,5)||!arr(a[4],14,5)||!arr(a[5],10,5)||!en(a[6],5))throw 0;
- return {id:a[0],p:a[1],t:a[2],n:a[3],r:a[4],s:a[5],u:a[6],c:String(a[7]||"").slice(0,400)};
+ // Los códigos BIA2 no traen herramientas: esos campos quedan vacíos.
+ const k=a[8]||[],ia=a[9]??null,mo=a[10]??null;
+ if(!Array.isArray(k)||!k.every(v=>en(v,IAS.length))||(ia!==null&&!en(ia,NOIA+1))||(mo!==null&&!(MOD[ia]&&en(mo,MOD[ia].length))))throw 0;
+ return {k,ia,mo,id:a[0],p:a[1],t:a[2],n:a[3],r:a[4],s:a[5],u:a[6],c:String(a[7]||"").slice(0,400)};
 }
 const sus=s=>s.reduce((a,v,i)=>a+(i%2?4-v:v),0)*2.5;
 const mediana=a=>{const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
@@ -232,33 +249,36 @@ function pintar(msg,datos,todos,nt){
  h+=`<div class="card"><h2>Relevancia y nivel por competencia</h2><div class="scroll"><table><thead><tr><th>Competencia</th><th>Gana relevancia</th><th>Pierde relevancia</th><th>Mediana relevancia</th><th>Mediana nivel</th><th>Con brecha</th></tr></thead><tbody>${R.map(r=>`<tr><td>${r.n}</td><td>${pc(r.g)}</td><td>${pc(r.q)}</td><td>${f1(r.mr)}</td><td>${f1(r.mn)}</td><td>${pc(r.br)}</td></tr>`).join("")}</tbody></table></div></div>`;
  const dist=(t,o,f)=>`<h3 style="margin-top:16px">${t}</h3>`+o.map((x,i)=>{const k=datos.filter(d=>f(d,i)).length;return `<div class="fila"><span>${x}</span><div class="barra"><i style="width:${k/N*100}%"></i></div><span>${k} (${pc(k)})</span></div>`}).join("");
  h+=`<div class="card"><h2>Perfil y uso</h2>${PERFIL.map((p,j)=>dist(p[1],p[2],(d,i)=>d.p[j]===i)).join("")}${dist("Tareas en las que usan IA",TAREAS,(d,i)=>d.t.includes(i))}</div>`;
+ const H=datos.filter(d=>d.ia!=null);
+ if(H.length){const bar=(x,k,n)=>`<div class="fila"><span>${x}</span><div class="barra"><i style="width:${k/n*100}%"></i></div><span>${k} (${Math.round(k/n*100)} %)</span></div>`;
+  h+=`<div class="card"><h2>Herramientas de IA</h2><p class="mut">${H.length} de ${N} respuestas incluyen esta sección.</p><h3>La conocen</h3>${IAS.map((x,i)=>bar(x,H.filter(d=>d.k.includes(i)).length,H.length)).join("")}<h3 style="margin-top:16px">La que más usan</h3>${[...IAS,"Ninguna"].map((x,i)=>bar(x,H.filter(d=>d.ia===i).length,H.length)).join("")}${MOD.map((m,i)=>{const g=H.filter(d=>d.ia===i&&d.mo!==null);return g.length?`<h3 style="margin-top:16px">Modelo más usado en ${IAS[i]}</h3>`+m.map((x,j)=>bar(x,g.filter(d=>d.mo===j).length,g.length)).join(""):""}).join("")}</div>`}
  const com=datos.filter(d=>d.c.trim());if(com.length)h+=`<div class="card"><h2>Comentarios</h2><ul>${com.map(d=>`<li>${esc(d.c)}</li>`).join("")}</ul></div>`;
  app.innerHTML=h;
 }
 function csv(){
  const q=v=>{let s=String(v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
  const cn=t=>COMP.map((c,i)=>t+c[0]+(i<5?" / "+NEG[i][0]:""));
- const cab=["id",...PERFIL.map(p=>p[0]),"tareas","grupo",...cn("nivel: "),...cn("relevancia: "),...SUS.map((_,i)=>"SUS"+(i+1)),"SUS puntaje","utilidad","comentario"];
- const fil=datos.map(d=>[d.id,...d.p.map((v,i)=>PERFIL[i][2][v]),d.t.map(i=>TAREAS[i]).join("; "),esTI(d.p[0])?"Ingeniería y TI":"Negocio",...d.n.map(v=>v+1),...d.r.map(v=>v+1),...d.s.map(v=>v+1),sus(d.s),d.u+1,d.c]);
+ const cab=["id",...PERFIL.map(p=>p[0]),"tareas","grupo",...cn("nivel: "),...cn("relevancia: "),...SUS.map((_,i)=>"SUS"+(i+1)),"SUS puntaje","utilidad","comentario","conoce","usa más","modelo"];
+ const fil=datos.map(d=>[d.id,...d.p.map((v,i)=>PERFIL[i][2][v]),d.t.map(i=>TAREAS[i]).join("; "),esTI(d.p[0])?"Ingeniería y TI":"Negocio",...d.n.map(v=>v+1),...d.r.map(v=>v+1),...d.s.map(v=>v+1),sus(d.s),d.u+1,d.c,(d.k||[]).map(i=>IAS[i]).join("; "),d.ia==null?"":[...IAS,"Ninguna"][d.ia],d.mo==null?"":MOD[d.ia][d.mo]]);
  bajar("\ufeff"+[cab,...fil].map(r=>r.map(q).join(",")).join("\r\n"),"text/csv","respuestas-brujula-ia.csv");
 }
 // ───── Eventos ─────
-app.addEventListener("change",e=>{const t=e.target;if(t.type==="radio"){const[g,k]=t.name.split("-"),v=+t.value;if(g==="u")S.u=v;else{if(k==="cargo"&&S.p.cargo!==undefined&&esTI(S.p.cargo)!==esTI(v)){for(let i=0;i<5;i++){delete S.n[i];delete S.r[i]}S.h={};delete S.prev}S[g][k]=v}t.closest("fieldset").classList.remove("falta")}
- if(t.dataset.k){S.h=S.h||{};S.h[t.dataset.k]=t.checked}else if(t.type==="checkbox"){const v=+t.value;S.t=t.checked?(v===NADA?[NADA]:[...S.t.filter(x=>x!==NADA),v]):S.t.filter(x=>x!==v);app.querySelectorAll('input[name=t]').forEach(x=>x.checked=S.t.includes(+x.value))}
+app.addEventListener("change",e=>{const t=e.target;if(t.type==="radio"){const[g,k]=t.name.split("-"),v=+t.value;if(g==="u")S.u=v;else if(g==="mo")S.mo=v;else if(g==="ia"){if(S.ia!==v)S.mo=null;S.ia=v;if(v<NOIA&&!S.k.includes(v)){S.k.push(v);app.querySelector(`input[name=k][value="${v}"]`).checked=true}document.getElementById("mod").innerHTML=modelo()}else{if(k==="cargo"&&S.p.cargo!==undefined&&esTI(S.p.cargo)!==esTI(v)){for(let i=0;i<5;i++){delete S.n[i];delete S.r[i]}S.h={};delete S.prev}S[g][k]=v}t.closest("fieldset").classList.remove("falta")}
+ if(t.dataset.k){S.h=S.h||{};S.h[t.dataset.k]=t.checked}else if(t.name==="k"){const v=+t.value;S.k=t.checked?[...S.k,v]:S.k.filter(x=>x!==v)}else if(t.type==="checkbox"){const v=+t.value;S.t=t.checked?(v===NADA?[NADA]:[...S.t.filter(x=>x!==NADA),v]):S.t.filter(x=>x!==v);app.querySelectorAll('input[name=t]').forEach(x=>x.checked=S.t.includes(+x.value))}
  guardar(K,S)});
 app.addEventListener("input",e=>{if(e.target.id==="c"){S.c=e.target.value;guardar(K,S)}});
 app.addEventListener("click",async e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
  const ir=n=>{S.paso=n;guardar(K,S);vista();scrollTo(0,0)};
  if(a==="sig"){const f=[...app.querySelectorAll("fieldset[data-g]")].filter(x=>!x.querySelector("input:checked"));app.querySelectorAll(".falta").forEach(x=>x.classList.remove("falta"));
-  if(f.length){f.forEach(x=>x.classList.add("falta"));document.getElementById("err").innerHTML=`<p class="err">Faltan ${f.length} ${f.length===1?"respuesta":"respuestas"}. Están marcadas con una línea naranja.</p>`;f[0].scrollIntoView({block:"center"});return}ir(S.paso+1)}
+  if(f.length){f.forEach(x=>x.classList.add("falta"));document.getElementById("err").innerHTML=`<p class="err">${f.length===1?"Falta 1 respuesta. Está marcada":`Faltan ${f.length} respuestas. Están marcadas`} con una línea naranja.</p>`;f[0].scrollIntoView({block:"center"});return}ir(S.paso+1)}
  if(a==="grupo"){G=e.target.dataset.g;panel();return}
  if(a==="ant")ir(S.paso-1);if(a==="res")ir(5);if(a==="print"){app.querySelectorAll("details.et").forEach(d=>d.open=true);print()}if(a==="csv")csv();if(a==="ics")ics();
  if(a==="otra"&&confirm("Vas a evaluar de nuevo las 14 competencias. Guardaremos tu nivel anterior para comparar.")){S.prev=S.n;S.n={};S.h={};ir(2)}
  if(a==="prompt"){const i=e.target.dataset.i;let ok=true;try{await navigator.clipboard.writeText(document.getElementById("pr"+i).textContent)}catch(x){ok=false}document.getElementById("po"+i).textContent=ok?"Copiada.":"Selecciona el texto y cópialo."}
- if(a==="reset"&&confirm("Se borrarán tus respuestas de este navegador. ¿Continuar?")){S=nuevo();ir(0)}
+ if(a==="reset"&&confirm("Se borrarán tus respuestas de este navegador. ¿Continuar?")){S=nuevo();ir(-1)}
  if(a==="copiar"){const t=document.getElementById("cod");let ok=true;try{await navigator.clipboard.writeText(t.value)}catch(x){t.select();ok=document.execCommand("copy")}document.getElementById("ok").textContent=ok?"Código copiado.":"No se pudo copiar. Selecciona el texto y cópialo."}
  if(a==="vaciar"&&confirm("Se borrarán todas las respuestas del panel. ¿Continuar?")){datos=[];guardar(KP,datos);panel()}
- if(a==="imp"){let n=0,r=0,m=0;(document.getElementById("imp").value.match(/BIA2\.[\w-]+/g)||[]).forEach(c=>{try{const d=decodificar(c);if(datos.some(x=>x.id===d.id))r++;else{datos.push(d);n++}}catch(x){m++}});guardar(KP,datos);panel(`Agregadas: ${n}. Repetidas: ${r}. Con error: ${m}.`)}
+ if(a==="imp"){let n=0,r=0,m=0;(document.getElementById("imp").value.match(/BIA[23]\.[\w-]+/g)||[]).forEach(c=>{try{const d=decodificar(c);if(datos.some(x=>x.id===d.id))r++;else{datos.push(d);n++}}catch(x){m++}});guardar(KP,datos);panel(`Agregadas: ${n}. Repetidas: ${r}. Con error: ${m}.`)}
 });
 addEventListener("hashchange",()=>{vista();scrollTo(0,0)});
 vista();
